@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Crash of the Titans SPA</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      :root {
+        --bg: #07111f;
+        --panel: #162236;
+        --accent: #ff8c42;
+        --text: #f4f7fb;
+        --muted: #9bb0c8;
+      }
+      body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #07111f, #13213a);
+        color: var(--text);
+      }
+      .app { min-height: 100vh; padding: 24px; }
+      .app.light {
+        --bg: #f7f9fc;
+        --panel: #ffffff;
+        --accent: #d95b1f;
+        --text: #142235;
+        --muted: #4f647b;
+        background: linear-gradient(135deg, #f9fbff, #e9f2ff);
+      }
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        background: rgba(255,255,255,0.06);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,0.15);
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+      }
+      header {
+        background: linear-gradient(90deg, #ff8c42, #ff5e3a);
+        padding: 24px 28px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      header h1 { margin: 0; font-size: 1.5rem; }
+      nav { display: flex; gap: 10px; flex-wrap: wrap; }
+      button,
+      select,
+      input {
+        border: 0;
+        border-radius: 999px;
+        padding: 10px 14px;
+        font-size: 0.95rem;
+      }
+      button { cursor: pointer; background: var(--panel); color: var(--text); }
+      button.active { background: #1f2c42; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); }
+      main { padding: 24px; display: grid; gap: 20px; }
+      .hero, .card {
+        background: var(--panel);
+        border-radius: 20px;
+        padding: 20px;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+      }
+      .hero {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: 1.2fr 0.8fr;
+        align-items: center;
+      }
+      .hero img { width: 100%; border-radius: 16px; display: block; }
+      .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+      .muted { color: var(--muted); }
+      .pill { display: inline-block; padding: 6px 10px; border-radius: 999px; background: rgba(255,140,66,0.16); color: #ffd0b8; margin-right: 8px; margin-bottom: 8px; }
+      form { display: grid; gap: 12px; }
+      label { display: grid; gap: 6px; font-weight: 600; }
+      input, select { background: rgba(255,255,255,0.1); color: var(--text); }
+      .status { font-size: 0.95rem; color: #ffd0b8; }
+      .small { font-size: 0.9rem; color: var(--muted); }
+      @media (max-width: 800px) {
+        .hero { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useMemo, useEffect } = React;
+
+      const API_URL = 'https://es.wikipedia.org/w/api.php?format=json&action=query&prop=extracts|pageimages&exintro&explaintext&titles=Crash%20of%20the%20Titans&origin=*&pithumbsize=300';
+
+      function getCookie(name) {
+        const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+        return match ? decodeURIComponent(match[1]) : '';
+      }
+
+      function setCookie(name, value) {
+        document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=31536000`;
+      }
+
+      function Header({ view, setView, preferences }) {
+        return (
+          <header>
+            <div>
+              <h1>Crash of the Titans</h1>
+              <div className="small">SPA React con datos desde una API y preferencias guardadas</div>
+            </div>
+            <nav>
+              <button className={view === 'home' ? 'active' : ''} onClick={() => setView('home')}>Inicio</button>
+              <button className={view === 'gameplay' ? 'active' : ''} onClick={() => setView('gameplay')}>Jugabilidad</button>
+              <button className={view === 'preferences' ? 'active' : ''} onClick={() => setView('preferences')}>Preferencias</button>
+            </nav>
+          </header>
+        );
+      }
+
+      function HeroSection({ game, loading, error, preferences }) {
+        const imageUrl = game?.thumbnail?.source || 'https://upload.wikimedia.org/wikipedia/en/8/8b/Crash_of_the_Titans_box_art.jpg';
+        return (
+          <section className="hero">
+            <div>
+              <span className="pill">Videojuego clásico</span>
+              <h2>Explora el universo de Crash Bandicoot</h2>
+              <p className="muted">
+                {loading
+                  ? 'Cargando información desde Wikipedia...'
+                  : error
+                  ? error
+                  : game?.extract || 'Crash of the Titans es un título de acción y plataformas con combate y exploración.'}
+              </p>
+              <div className="status">Tema actual: {preferences.theme === 'dark' ? 'Oscuro' : 'Claro'}</div>
+            </div>
+            <img src={imageUrl} alt="Crash of the Titans" />
+          </section>
+        );
+      }
+
+      function FactsGrid({ facts }) {
+        return (
+          <section className="grid">
+            {facts.map((fact) => (
+              <div className="card" key={fact.label}>
+                <h3>{fact.label}</h3>
+                <p className="muted">{fact.value}</p>
+              </div>
+            ))}
+          </section>
+        );
+      }
+
+      function GameplaySection({ summary }) {
+        return (
+          <section className="card">
+            <h2>Jugabilidad destacada</h2>
+            <p className="muted">{summary}</p>
+            <div className="grid">
+              <div className="card">
+                <h3>Combate</h3>
+                <p className="muted">Combina ataques y habilidades especiales para enfrentarte a enemigos y jefes.</p>
+              </div>
+              <div className="card">
+                <h3>Exploración</h3>
+                <p className="muted">Recorre niveles llenos de secretos, plataformas y obstáculos dinámicos.</p>
+              </div>
+              <div className="card">
+                <h3>Estilo</h3>
+                <p className="muted">Una mezcla de acción arcade con humor, color y una propuesta muy accesible.</p>
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      function PreferencesSection({ user, setUser, preferences, setPreferences }) {
+        const handleUserChange = (field, value) => {
+          setUser((prev) => ({ ...prev, [field]: value }));
+        };
+
+        return (
+          <section className="card">
+            <h2>Información del usuario</h2>
+            <form>
+              <label>
+                Nombre
+                <input value={user.name} onChange={(e) => handleUserChange('name', e.target.value)} placeholder="Tu nombre" />
+              </label>
+              <label>
+                Correo
+                <input value={user.email} onChange={(e) => handleUserChange('email', e.target.value)} placeholder="tu@email.com" />
+              </label>
+              <label>
+                Favorito
+                <select value={user.favoriteMode} onChange={(e) => handleUserChange('favoriteMode', e.target.value)}>
+                  <option>Plataformas</option>
+                  <option>Combate</option>
+                  <option>Exploración</option>
+                </select>
+              </label>
+              <label>
+                Tema
+                <select value={preferences.theme} onChange={(e) => setPreferences((prev) => ({ ...prev, theme: e.target.value }))}>
+                  <option value="dark">Oscuro</option>
+                  <option value="light">Claro</option>
+                </select>
+              </label>
+              <label>
+                Idioma
+                <select value={preferences.language} onChange={(e) => setPreferences((prev) => ({ ...prev, language: e.target.value }))}>
+                  <option value="es">Español</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+            </form>
+            <div className="status" style={{ marginTop: '12px' }}>
+              {user.name ? `Hola, ${user.name}` : 'Completa tus datos para personalizar la experiencia.'}
+            </div>
+          </section>
+        );
+      }
+
+      function App() {
+        const [view, setView] = useState('home');
+        const [user, setUser] = useState({ name: '', email: '', favoriteMode: 'Plataformas' });
+        const [preferences, setPreferences] = useState({ theme: 'dark', language: 'es' });
+        const [game, setGame] = useState(null);
+        const [loading, setLoading] = useState(true);
+        const [error, setError] = useState('');
+
+        useEffect(() => {
+          const savedUser = localStorage.getItem('cot-user');
+          const savedPreferences = localStorage.getItem('cot-preferences');
+          if (savedUser) {
+            try {
+              setUser(JSON.parse(savedUser));
+            } catch {}
+          }
+          if (savedPreferences) {
+            try {
+              setPreferences(JSON.parse(savedPreferences));
+            } catch {}
+          }
+
+          const cookieUser = getCookie('cot-user');
+          const cookiePreferences = getCookie('cot-preferences');
+          if (cookieUser) {
+            try {
+              setUser(JSON.parse(cookieUser));
+            } catch {}
+          }
+          if (cookiePreferences) {
+            try {
+              setPreferences(JSON.parse(cookiePreferences));
+            } catch {}
+          }
+        }, []);
+
+        useEffect(() => {
+          localStorage.setItem('cot-user', JSON.stringify(user));
+          localStorage.setItem('cot-preferences', JSON.stringify(preferences));
+          setCookie('cot-user', JSON.stringify(user));
+          setCookie('cot-preferences', JSON.stringify(preferences));
+        }, [user, preferences]);
+
+        useEffect(() => {
+          let ignore = false;
+          async function loadGame() {
+            try {
+              setLoading(true);
+              const response = await fetch(API_URL);
+              if (!response.ok) throw new Error('No se pudo cargar la información desde la API.');
+              const data = await response.json();
+              const pages = data.query?.pages;
+              const pageId = pages ? Object.keys(pages)[0] : null;
+              if (!ignore) {
+                setGame(pageId ? pages[pageId] : null);
+                setError('');
+              }
+            } catch (err) {
+              if (!ignore) setError(err.message || 'Ocurrió un error al consultar la API.');
+            } finally {
+              if (!ignore) setLoading(false);
+            }
+          }
+          loadGame();
+          return () => {
+            ignore = true;
+          };
+        }, []);
+
+        const facts = useMemo(
+          () => [
+            { label: 'Año', value: '2007' },
+            { label: 'Desarrollador', value: 'Radical Entertainment' },
+            { label: 'Plataformas', value: 'PS2, PSP, Wii, DS, GBA, Xbox' },
+            { label: 'Género', value: 'Acción / plataformas' },
+          ],
+          []
+        );
+
+        const welcomeMessage = useMemo(() => {
+          const base = user.name ? `Hola, ${user.name}` : 'Bienvenido';
+          return `${base}. Tu preferencia favorita es ${user.favoriteMode.toLowerCase()}.`;
+        }, [user.name, user.favoriteMode]);
+
+        return (
+          <div className={`app ${preferences.theme === 'dark' ? 'dark' : 'light'}`}>
+            <div className="container">
+              <Header view={view} setView={setView} preferences={preferences} />
+              <main>
+                <HeroSection game={game} loading={loading} error={error} preferences={preferences} />
+                <div className="status">{welcomeMessage}</div>
+                <FactsGrid facts={facts} />
+
+                {view === 'gameplay' && <GameplaySection summary="Crash of the Titans combina movimiento fluido, secuencias de plataformas y combates con un tono muy colorido y accesible para nuevos jugadores." />}
+                {view === 'preferences' && <PreferencesSection user={user} setUser={setUser} preferences={preferences} setPreferences={setPreferences} />}
+              </main>
+            </div>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+  </body>
+</html>
